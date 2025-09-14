@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Certificate Details - Certificate Verification System{% endblock %}
+
+{% block content %}
+<div class="result-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-certificate me-2"></i>
+                        Certificate Details
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <div class="certificate-status text-center mb-4">
+                        {% if certificate.status == 'confirmed' %}
+                            <div class="status-icon success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <h4 class="text-success">Successfully Stored on Blockchain</h4>
+                        {% elif certificate.status == 'pending' %}
+                            <div class="status-icon pending">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <h4 class="text-warning">Pending Blockchain Confirmation</h4>
+                        {% else %}
+                            <div class="status-icon failed">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <h4 class="text-danger">Blockchain Storage Failed</h4>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="certificate-details">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="detail-item">
+                                    <strong>Filename:</strong>
+                                    <div class="detail-value">{{ certificate.filename }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-item">
+                                    <strong>Upload Date:</strong>
+                                    <div class="detail-value">{{ certificate.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="detail-item">
+                                    <strong>Certificate Hash (SHA256):</strong>
+                                    <div class="hash-display">
+                                        <code id="certificateHash">{{ certificate.file_hash }}</code>
+                                        <button class="btn btn-sm btn-outline-secondary ms-2" onclick="copyToClipboard('{{ certificate.file_hash }}')">
+                                            <i class="fas fa-copy"></i> Copy
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if certificate.transaction_hash %}
+                        <div class="blockchain-details">
+                            <h5 class="mb-3">
+                                <i class="fab fa-ethereum me-2"></i>
+                                Blockchain Information
+                            </h5>
+                            
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <div class="detail-item">
+                                        <strong>Transaction Hash:</strong>
+                                        <div class="hash-display">
+                                            <code id="transactionHash">{{ certificate.transaction_hash }}</code>
+                                            <button class="btn btn-sm btn-outline-secondary ms-2" onclick="copyToClipboard('{{ certificate.transaction_hash }}')">
+                                                <i class="fas fa-copy"></i> Copy
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="detail-item">
+                                        <strong>Block Number:</strong>
+                                        <div class="detail-value">{{ certificate.block_number or 'N/A' }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="detail-item">
+                                        <strong>Gas Used:</strong>
+                                        <div class="detail-value">{{ certificate.gas_used or 'N/A' }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="detail-item">
+                                        <strong>Status:</strong>
+                                        <div class="detail-value">
+                                            <span class="badge bg-{{ 'success' if certificate.status == 'confirmed' else 'warning' if certificate.status == 'pending' else 'danger' }}">
+                                                {{ certificate.status.title() }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if certificate.verified_at %}
+                        <div class="verification-info mt-4">
+                            <div class="alert alert-success">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                <strong>Certificate Verified!</strong>
+                                Last verified on {{ certificate.verified_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="actions text-center mt-4">
+                        <div class="btn-group" role="group">
+                            <a href="{{ url_for('upload_certificate') }}" class="btn btn-primary">
+                                <i class="fas fa-upload me-2"></i>Upload Another
+                            </a>
+                            <a href="{{ url_for('verify_certificate') }}" class="btn btn-success">
+                                <i class="fas fa-shield-alt me-2"></i>Verify Certificate
+                            </a>
+                            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-home me-2"></i>Home
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-qrcode me-2"></i>
+                        Share Certificate
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="qr-code mb-3" id="qrcode"></div>
+                    <p class="text-muted">
+                        Scan this QR code to share the certificate verification link
+                    </p>
+                    <div class="share-link">
+                        <input type="text" class="form-control" id="shareLink" 
+                               value="{{ request.url_root }}result/{{ certificate.id }}" readonly>
+                        <button class="btn btn-outline-secondary mt-2" onclick="copyToClipboard(document.getElementById('shareLink').value)">
+                            <i class="fas fa-copy me-2"></i>Copy Link
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const qrcode = new QRCode(document.getElementById("qrcode"), {
+        text: "{{ request.url_root }}result/{{ certificate.id }}",
+        width: 200,
+        height: 200,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+    });
+    
+    {% if certificate.status == 'pending' %}
+    setInterval(checkCertificateStatus, 10000);
+    {% endif %}
+});
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        const button = event.target.closest('button');
+        const originalHtml = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check me-2"></i>Copied!';
+        button.classList.add('btn-success');
+        button.classList.remove('btn-outline-secondary');
+        
+        setTimeout(() => {
+            button.innerHTML = originalHtml;
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-secondary');
+        }, 2000);
+    });
+}
+
+function checkCertificateStatus() {
+    fetch('/api/status/{{ certificate.id }}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.status !== 'pending') {
+                location.reload(); 
+            }
+        })
+        .catch(error => console.error('Error checking status:', error));
+}
+</script>
+{% endblock %}

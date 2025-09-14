@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Certificate - Certificate Verification System{% endblock %}
+
+{% block content %}
+<div class="verify-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-success text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Verify Certificate
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    {% if not result %}
+                    <form method="POST" enctype="multipart/form-data" id="verifyForm">
+                        <div class="verify-area mb-4" id="verifyArea">
+                            <div class="verify-content text-center">
+                                <i class="fas fa-search verify-icon"></i>
+                                <h5>Upload certificate to verify</h5>
+                                <p class="text-muted">We'll check if this certificate exists on the blockchain</p>
+                                <input type="file" name="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp" required>
+                            </div>
+                        </div>
+                        
+                        <div class="file-info d-none" id="fileInfo">
+                            <div class="alert alert-info">
+                                <i class="fas fa-file me-2"></i>
+                                <span id="fileName"></span>
+                                <span class="badge bg-secondary ms-2" id="fileSize"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg" id="verifyBtn">
+                                <i class="fas fa-search me-2"></i>
+                                Verify Certificate
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="verify-progress d-none" id="verifyProgress">
+                        <div class="text-center mb-3">
+                            <div class="spinner-border text-success" role="status">
+                                <span class="visually-hidden">Verifying...</span>
+                            </div>
+                            <p class="mt-2">Verifying certificate on blockchain...</p>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    {% else %}
+                    <div class="verification-results">
+                        <div class="result-header text-center mb-4">
+                            {% if result.found_on_blockchain %}
+                                <div class="result-icon success">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <h4 class="text-success">Certificate Verified!</h4>
+                                <p class="text-muted">This certificate is authentic and found on the blockchain.</p>
+                            {% else %}
+                                <div class="result-icon failure">
+                                    <i class="fas fa-times-circle"></i>
+                                </div>
+                                <h4 class="text-danger">Certificate Not Found</h4>
+                                <p class="text-muted">This certificate was not found on the blockchain.</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="verification-details">
+                            <div class="card mb-3">
+                                <div class="card-header">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Verification Details
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>File Hash:</strong>
+                                            <div class="hash-display">
+                                                <code>{{ result.file_hash[:16] }}...{{ result.file_hash[-16:] }}</code>
+                                                <button class="btn btn-sm btn-outline-secondary ms-2" onclick="copyToClipboard('{{ result.file_hash }}')">
+                                                    <i class="fas fa-copy"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Verification Time:</strong>
+                                            <div>{{ result.verification.attempted_at.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mt-3">
+                                        <div class="col-md-6">
+                                            <div class="status-check">
+                                                <i class="fas fa-{{ 'check' if result.found_locally else 'times' }} text-{{ 'success' if result.found_locally else 'danger' }}"></i>
+                                                Found in Local Database
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="status-check">
+                                                <i class="fas fa-{{ 'check' if result.found_on_blockchain else 'times' }} text-{{ 'success' if result.found_on_blockchain else 'danger' }}"></i>
+                                                Found on Blockchain
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {% if result.certificate %}
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-certificate me-2"></i>
+                                        Certificate Information
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>Original Filename:</strong>
+                                            <div>{{ result.certificate.filename }}</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Upload Date:</strong>
+                                            <div>{{ result.certificate.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                                        </div>
+                                    </div>
+                                    
+                                    {% if result.certificate.transaction_hash %}
+                                    <div class="row mt-3">
+                                        <div class="col-12">
+                                            <strong>Transaction Hash:</strong>
+                                            <div class="hash-display">
+                                                <code>{{ result.certificate.transaction_hash }}</code>
+                                                <button class="btn btn-sm btn-outline-secondary ms-2" onclick="copyToClipboard('{{ result.certificate.transaction_hash }}')">
+                                                    <i class="fas fa-copy"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if result.certificate.block_number %}
+                                    <div class="row mt-3">
+                                        <div class="col-md-6">
+                                            <strong>Block Number:</strong>
+                                            <div>{{ result.certificate.block_number }}</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Status:</strong>
+                                            <div>
+                                                <span class="badge bg-{{ 'success' if result.certificate.status == 'confirmed' else 'warning' if result.certificate.status == 'pending' else 'danger' }}">
+                                                    {{ result.certificate.status.title() }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <a href="{{ url_for('verify_certificate') }}" class="btn btn-primary">
+                                <i class="fas fa-redo me-2"></i>
+                                Verify Another Certificate
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="security-notice mt-4">
+                <div class="card border-info">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-shield-alt me-2"></i>
+                            Security Information
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="security-item">
+                                    <i class="fas fa-lock text-info"></i>
+                                    <strong>Cryptographic Security</strong>
+                                    <p class="small text-muted">SHA256 hashing ensures certificate integrity cannot be tampered with.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="security-item">
+                                    <i class="fab fa-ethereum text-info"></i>
+                                    <strong>Blockchain Immutability</strong>
+                                    <p class="small text-muted">Once stored, certificate hashes cannot be altered or deleted.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const verifyArea = document.getElementById('verifyArea');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const verifyForm = document.getElementById('verifyForm');
+    const verifyProgress = document.getElementById('verifyProgress');
+
+    if (verifyArea && fileInput) {
+        verifyArea.addEventListener('click', () => fileInput.click());
+        
+        verifyArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            verifyArea.classList.add('dragover');
+        });
+        
+        verifyArea.addEventListener('dragleave', () => {
+            verifyArea.classList.remove('dragover');
+        });
+        
+        verifyArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            verifyArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+        
+        function handleFileSelect(file) {
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.classList.remove('d-none');
+            verifyArea.classList.add('file-selected');
+        }
+        
+        verifyForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!fileInput.files.length) {
+                alert('Please select a file first');
+                return;
+            }
+            
+            verifyForm.classList.add('d-none');
+            verifyProgress.classList.remove('d-none');
+            
+            simulateProgress();
+            
+            setTimeout(() => {
+                verifyForm.submit();
+            }, 2000);
+        });
+    }
+    
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    function simulateProgress() {
+        const progressBar = document.querySelector('.progress-bar');
+        let progress = 0;
+        
+        const interval = setInterval(() => {
+            progress += Math.random() * 40;
+            if (progress > 100) progress = 100;
+            
+            progressBar.style.width = progress + '%';
+            
+            if (progress >= 100) {
+                clearInterval(interval);
+            }
+        }, 300);
+    }
+});
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        const button = event.target.closest('button');
+        const originalHtml = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check"></i>';
+        button.classList.add('btn-success');
+        
+        setTimeout(() => {
+            button.innerHTML = originalHtml;
+            button.classList.remove('btn-success');
+        }, 2000);
+    });
+}
+</script>
+{% endblock %}

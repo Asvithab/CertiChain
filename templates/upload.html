@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Certificate - Certificate Verification System{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-upload me-2"></i>
+                        Upload Certificate
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                        <div class="upload-area mb-4" id="uploadArea">
+                            <div class="upload-content text-center">
+                                <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                                <h5>Drag & Drop your certificate here</h5>
+                                <p class="text-muted">or click to browse files</p>
+                                <input type="file" name="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp" required>
+                            </div>
+                        </div>
+                        
+                        <div class="file-info d-none" id="fileInfo">
+                            <div class="alert alert-info">
+                                <i class="fas fa-file me-2"></i>
+                                <span id="fileName"></span>
+                                <span class="badge bg-secondary ms-2" id="fileSize"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="form-text mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Accepted formats: PDF, PNG, JPG, JPEG, GIF, BMP (Max: 16MB)
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                <i class="fas fa-upload me-2"></i>
+                                Upload to Blockchain
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="upload-progress d-none" id="uploadProgress">
+                        <div class="text-center mb-3">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Processing...</span>
+                            </div>
+                            <p class="mt-2">Processing your certificate...</p>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-steps mt-3">
+                            <div class="step active">
+                                <i class="fas fa-check-circle"></i> File uploaded
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-fingerprint"></i> Generating hash
+                            </div>
+                            <div class="step">
+                                <i class="fab fa-ethereum"></i> Storing on blockchain
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="how-it-works mt-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-question-circle me-2"></i>
+                            How Certificate Upload Works
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="step-info">
+                                    <div class="step-number">1</div>
+                                    <h6>File Analysis</h6>
+                                    <p class="small text-muted">Your certificate is analyzed and a unique SHA256 hash is generated.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="step-info">
+                                    <div class="step-number">2</div>
+                                    <h6>Blockchain Storage</h6>
+                                    <p class="small text-muted">The hash is permanently stored on the Ethereum blockchain.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="step-info">
+                                    <div class="step-number">3</div>
+                                    <h6>Verification Ready</h6>
+                                    <p class="small text-muted">Your certificate can now be verified by anyone with the file.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const uploadForm = document.getElementById('uploadForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const uploadProgress = document.getElementById('uploadProgress');
+
+    uploadArea.addEventListener('click', () => fileInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect(files[0]);
+        }
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFileSelect(e.target.files[0]);
+        }
+    });
+    
+    function handleFileSelect(file) {
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+        fileInfo.classList.remove('d-none');
+        uploadArea.classList.add('file-selected');
+    }
+    
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    uploadForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!fileInput.files.length) {
+            alert('Please select a file first');
+            return;
+        }
+        
+        uploadForm.classList.add('d-none');
+        uploadProgress.classList.remove('d-none');
+        
+        simulateProgress();
+        
+        setTimeout(() => {
+            uploadForm.submit();
+        }, 3000);
+    });
+    
+    function simulateProgress() {
+        const progressBar = document.querySelector('.progress-bar');
+        const steps = document.querySelectorAll('.step');
+        let progress = 0;
+        
+        const interval = setInterval(() => {
+            progress += Math.random() * 30;
+            if (progress > 100) progress = 100;
+            
+            progressBar.style.width = progress + '%';
+            
+            if (progress > 30) steps[1].classList.add('active');
+            if (progress > 70) steps[2].classList.add('active');
+            
+            if (progress >= 100) {
+                clearInterval(interval);
+            }
+        }, 500);
+    }
+});
+</script>
+{% endblock %}

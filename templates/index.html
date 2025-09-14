@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Certificate Verification System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="row align-items-center">
+        <div class="col-lg-6">
+            <div class="hero-content fade-in">
+                <h1 class="display-4 fw-bold mb-4">
+                    Secure Certificate Verification
+                </h1>
+                <p class="lead mb-4">
+                    Upload, store, and verify certificates using blockchain technology. 
+                    Ensure authenticity with cryptographic proof on the Ethereum network.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{{ url_for('upload_certificate') }}" class="btn btn-primary btn-lg px-4 hover-lift">
+                        <i class="fas fa-upload me-2"></i>Upload Certificate
+                    </a>
+                    <a href="{{ url_for('verify_certificate') }}" class="btn btn-outline-primary btn-lg px-4 hover-lift">
+                        <i class="fas fa-shield-alt me-2"></i>Verify Certificate
+                    </a>
+                  
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="hero-illustration text-center fade-in-delay">
+                <i class="fas fa-certificate hero-icon"></i>
+                <div class="floating-elements">
+                    <i class="fas fa-shield-alt floating-icon"></i>
+                    <i class="fab fa-ethereum floating-icon"></i>
+                    <i class="fas fa-lock floating-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="features-section mt-5">
+    <h2 class="text-center mb-5">How It Works</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="feature-card text-center">
+                <div class="feature-icon">
+                    <i class="fas fa-file-upload"></i>
+                </div>
+                <h4>Upload Certificate</h4>
+                <p>Upload your certificate files (PDF or images) securely to our platform.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-card text-center">
+                <div class="feature-icon">
+                    <i class="fas fa-fingerprint"></i>
+                </div>
+                <h4>Generate Hash</h4>
+                <p>We create a unique SHA256 hash fingerprint of your certificate.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-card text-center">
+                <div class="feature-icon">
+                    <i class="fab fa-ethereum"></i>
+                </div>
+                <h4>Store on Blockchain</h4>
+                <p>The hash is permanently stored on the Ethereum blockchain for verification.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="network-status mt-5">
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-network-wired me-2"></i>Network Status
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="status-item">
+                        <span class="status-label">Connection:</span>
+                        <span class="status-value">
+                            {% if network_info.connected %}
+                                <i class="fas fa-check-circle text-success"></i> Connected
+                            {% else %}
+                                <i class="fas fa-times-circle text-danger"></i> Disconnected
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="status-item">
+                        <span class="status-label">Chain ID:</span>
+                        <span class="status-value">{{ network_info.chain_id or 'N/A' }}</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="status-item">
+                        <span class="status-label">Latest Block:</span>
+                        <span class="status-value">{{ network_info.latest_block or 'N/A' }}</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="status-item">
+                        <span class="status-label">Balance:</span>
+                        <span class="status-value">{{ "%.4f ETH"|format(network_info.balance or 0) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recent_certificates %}
+<div class="recent-certificates mt-5">
+    <h3 class="mb-4">Recent Certificates</h3>
+    <div class="row g-3">
+        {% for cert in recent_certificates %}
+        <div class="col-md-6 col-lg-4">
+            <div class="certificate-card">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="fas fa-certificate me-2 text-primary"></i>
+                        {{ cert.filename }}
+                    </h6>
+                    <p class="card-text">
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>
+                            {{ cert.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </small>
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-{{ 'success' if cert.status == 'confirmed' else 'warning' if cert.status == 'pending' else 'danger' }}">
+                            {{ cert.status.title() }}
+                        </span>
+                        <a href="{{ url_for('result', cert_id=cert.id) }}" class="btn btn-sm btn-outline-primary">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+setInterval(updateNetworkStatus, 30000);
+
+function updateNetworkStatus() {
+    fetch('/api/network-status')
+        .then(response => response.json())
+        .then(data => {
+            console.log('Network status updated:', data);
+        })
+        .catch(error => console.error('Error updating network status:', error));
+}
+</script>
+{% endblock %}
